@@ -1,0 +1,21 @@
+[Unit]
+Description=Gunicorn daemon for {{ app_name }}
+After=network.target
+
+[Service]
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory={{ app_dir }}
+Environment="DJANGO_SECRET_KEY={{ django_secret_key }}"
+Environment="DJANGO_ALLOWED_HOSTS={{ django_allowed_hosts }}"
+Environment="DJANGO_DEBUG={{ django_debug }}"
+ExecStart={{ app_dir }}/venv/bin/gunicorn \
+    --workers {{ gunicorn_workers }} \
+    --bind {{ gunicorn_bind }} \
+    --access-logfile {{ app_dir }}/logs/gunicorn_access.log \
+    --error-logfile {{ app_dir }}/logs/gunicorn_error.log \
+    jobportal.wsgi:application
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

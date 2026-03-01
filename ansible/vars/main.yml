@@ -1,0 +1,21 @@
+# ── Application settings ──────────────────────────────────────────────────────
+app_name: tunijob
+app_user: tunijob
+app_dir: /opt/tunijob
+
+# GitHub repo — change to the actual URL
+app_repo: https://github.com/YOUR_USERNAME/tunijob.git
+app_branch: main
+
+# Django settings
+django_settings_module: jobportal.settings
+django_secret_key: "CHANGE_ME_USE_A_REAL_SECRET_KEY"
+django_allowed_hosts: "{{ ansible_host }}"
+django_debug: "False"
+
+# Gunicorn
+gunicorn_workers: 3
+gunicorn_bind: "127.0.0.1:8000"
+
+# Nginx
+server_name: "{{ ansible_host }}"   # Replace with your domain name if you have one

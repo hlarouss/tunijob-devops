@@ -1,0 +1,9 @@
+---
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+
+- name: Restart Gunicorn
+  service:
+    name: "{{ app_name }}"
+    state: restarted

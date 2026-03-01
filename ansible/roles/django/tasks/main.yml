@@ -1,0 +1,67 @@
+---
+- name: Clone or update app repository
+  git:
+    repo: "{{ app_repo }}"
+    dest: "{{ app_dir }}"
+    version: "{{ app_branch }}"
+    force: true
+  become_user: "{{ app_user }}"
+
+- name: Create Python virtual environment
+  command: python3 -m venv {{ app_dir }}/venv
+  args:
+    creates: "{{ app_dir }}/venv"
+  become_user: "{{ app_user }}"
+
+- name: Install Python dependencies
+  pip:
+    requirements: "{{ app_dir }}/requirements.txt"
+    virtualenv: "{{ app_dir }}/venv"
+  become_user: "{{ app_user }}"
+
+- name: Install Gunicorn in virtualenv
+  pip:
+    name: gunicorn
+    virtualenv: "{{ app_dir }}/venv"
+  become_user: "{{ app_user }}"
+
+- name: Run Django database migrations
+  django_manage:
+    command: migrate
+    app_path: "{{ app_dir }}"
+    virtualenv: "{{ app_dir }}/venv"
+    settings: "{{ django_settings_module }}"
+  environment:
+    DJANGO_SECRET_KEY: "{{ django_secret_key }}"
+    DJANGO_ALLOWED_HOSTS: "{{ django_allowed_hosts }}"
+    DJANGO_DEBUG: "{{ django_debug }}"
+  become_user: "{{ app_user }}"
+
+- name: Collect static files
+  django_manage:
+    command: collectstatic
+    app_path: "{{ app_dir }}"
+    virtualenv: "{{ app_dir }}/venv"
+    settings: "{{ django_settings_module }}"
+  environment:
+    DJANGO_SECRET_KEY: "{{ django_secret_key }}"
+    DJANGO_ALLOWED_HOSTS: "{{ django_allowed_hosts }}"
+    DJANGO_DEBUG: "{{ django_debug }}"
+  become_user: "{{ app_user }}"
+
+- name: Deploy Gunicorn systemd service
+  template:
+    src: gunicorn.service.j2
+    dest: /etc/systemd/system/{{ app_name }}.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart Gunicorn
+
+- name: Enable and start Gunicorn service
+  service:
+    name: "{{ app_name }}"
+    state: started
+    enabled: true
